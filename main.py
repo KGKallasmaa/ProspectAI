@@ -44,8 +44,11 @@ def load_and_validate_env(provider: str, model, ollama_base_url):
     if provider == "anthropic" and not os.getenv("ANTHROPIC_API_KEY"):
         missing.append("ANTHROPIC_API_KEY")
 
-    # Market data: Serper is the only discovery source
-    if not os.getenv("SERPER_API_KEY"):
+    # Market data: Serper is the default discovery source; Keenable is an alternative
+    has_keenable = bool(os.getenv("KEENABLE_API_KEY", "").strip()) or (
+        os.getenv("KEENABLE_KEYLESS", "").strip().lower() in {"1", "true", "yes", "on"}
+    )
+    if not os.getenv("SERPER_API_KEY") and not has_keenable:
         missing.append("SERPER_API_KEY")
 
     # Provider-specific required vars

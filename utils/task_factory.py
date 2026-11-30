@@ -30,7 +30,7 @@ from utils.fundamental_data_tool import FundamentalDataTool
 from utils.fundamental_grader_tool import FundamentalGraderTool
 from utils.composite_score_tool import CompositeScoreTool
 from utils.portfolio_allocator_tool import PortfolioAllocatorTool
-from utils.patient_serper_tool import PatientSerperDevTool
+from utils.search_tool import build_search_tool
 from utils.news_sentiment import NewsSentimentTool
 from utils.tool_timing import instrument_tool
 from schemas.agent_outputs import (
@@ -103,7 +103,7 @@ class TaskFactory:
             agent.get_agent().max_retry_limit = 0
 
         # Same instance is shared with the phase config below (now instrumented).
-        self.search_tool = instrument_tool(PatientSerperDevTool(), "market_analysis", self._tracker_getter)
+        self.search_tool = instrument_tool(build_search_tool(), "market_analysis", self._tracker_getter)
 
         # Phase config built once; tools are shared instances.
         #   agent_tools: handed to the crewai Task, so the LLM calls them.

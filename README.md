@@ -122,8 +122,10 @@ ANTHROPIC_API_KEY=your_key_here
 # AGENT_FUNDAMENTAL_ANALYST_MODEL=
 # AGENT_INVESTOR_STRATEGIC_MODEL=
 
-# Market data — Serper web search (required)
+# Market data — Serper web search (required unless using Keenable)
 SERPER_API_KEY=your_key_here
+# KEENABLE_API_KEY=
+# SEARCH_PROVIDER=keenable
 
 # When MODEL_PROVIDER=ollama
 # OLLAMA_BASE_URL=http://localhost:11434
@@ -201,7 +203,9 @@ prospectai --ollama --url http://192.168.1.100:11434 --sector Finance
 
 | Variable | Required | Description |
 |---|---|---|
-| `SERPER_API_KEY` | Yes | Serper web search, the only discovery source for the market phase |
+| `SERPER_API_KEY` | Yes, unless `KEENABLE_API_KEY` is set | Serper web search, the default discovery source for the market phase |
+| `KEENABLE_API_KEY` | Alternative | Optional Keenable web search (https://docs.keenable.ai). Used when Serper is unset, or when `SEARCH_PROVIDER=keenable` |
+| `SEARCH_PROVIDER` | No | Set to `keenable` to force Keenable even if a Serper key is set |
 | `NEWS_SENTIMENT_API_KEY` | Optional | Per-stock news sentiment (Marketaux); without it sentiment is null. The free tier allows 100 requests a day shared by everyone using the key: when a day's quota runs out, the report shows null sentiment and `execution_metrics.sentiment_lookup.stopped_reason` says why. A stock needs at least one article from the last 7 days to get a score |
 
 ### Anthropic Claude Models
@@ -308,7 +312,7 @@ twine upload dist/*
 | `ANTHROPIC_API_KEY` invalid | Verify key at [console.anthropic.com](https://console.anthropic.com) |
 | Ollama connection refused | Run `ollama serve` and verify `OLLAMA_BASE_URL` |
 | Ollama model not found | Run `ollama pull <model-name>` |
-| No stocks found from search | Check `SERPER_API_KEY` and the Serper quota |
+| No stocks found from search | Check `SERPER_API_KEY` or `KEENABLE_API_KEY` and the search provider quota |
 | Sentiment is always empty (null, `sentiment_available` false) | Check that `NEWS_SENTIMENT_API_KEY` is set and valid, then read `execution_metrics.sentiment_lookup`: `status` `no_key` means no key, `stopped_reason` `quota` or `rate_limited` means the provider's daily free-tier quota ran out (it resets daily; results already looked up that UTC day are cached), `access_denied` means the key was refused, and `scores` below the number of picks means those stocks had no article in the last 7 days |
 | A stock mentioned in the search is missing from the report | Read `execution_metrics.sector_check`: `dropped` lists stocks outside the sector with their listed sector and industry, and `skipped` lists stocks kept because their sector could not be read |
 | The market step's text says its stocks come from a curated list | No stock found in the web search could be confirmed in the sector after the retries. Read `execution_metrics.market_fallback` (`tickers` are the curated stocks used, `dropped` counts why the chosen stocks were set aside) and `execution_metrics.market_corpus.queries` for what was searched |

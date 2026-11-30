@@ -80,7 +80,7 @@ _REMOVED = "RED" "DIT"
 def clean_env(monkeypatch, tmp_path):
     """No .env in cwd and no market-data variables, so only the test sets them."""
     monkeypatch.chdir(tmp_path)
-    for name in ("SERPER_API_KEY", f"{_REMOVED}_CLIENT_ID", f"{_REMOVED}_CLIENT_SECRET"):
+    for name in ("SERPER_API_KEY", "KEENABLE_API_KEY", "KEENABLE_KEYLESS", "SEARCH_PROVIDER", f"{_REMOVED}_CLIENT_ID", f"{_REMOVED}_CLIENT_SECRET"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-real")
     return monkeypatch
@@ -100,6 +100,14 @@ def test_env_check_passes_with_serper_set_and_ignores_removed_source_variables(c
     import main
 
     clean_env.setenv("SERPER_API_KEY", "serper-test-key")
+    main.load_and_validate_env("anthropic", None, None)
+    assert _REMOVED not in capsys.readouterr().out.upper()
+
+
+def test_env_check_passes_with_keenable_key_only(clean_env, capsys):
+    import main
+
+    clean_env.setenv("KEENABLE_API_KEY", "keenable-test-key")
     main.load_and_validate_env("anthropic", None, None)
     assert _REMOVED not in capsys.readouterr().out.upper()
 
