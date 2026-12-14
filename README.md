@@ -21,7 +21,7 @@ ProspectAI is a multi-agent investment analysis system built on the CrewAI frame
 - **Multi-Agent System**: Five specialized AI agents across a six-task pipeline for rigorous investment analysis
 - **Anthropic Claude**: Powered by Claude models (Haiku 5.5 for the market, technical and fundamental steps, Sonnet 5.5 for the draft, critic and final steps; other Sonnet and Opus models supported)
 - **Ollama Support**: Run fully locally with Ollama models
-- **Serper Web Search Discovery**: Candidate stocks come from three fixed Serper web searches per run
+- **Web Search Discovery**: Candidate stocks come from three fixed Serper web searches per run, or from Keenable when it is opted into (a Keenable key with no Serper key, or `SEARCH_PROVIDER=keenable`)
 - **News Sentiment**: Each picked stock gets the Marketaux news sentiment score for the last 7 days (optional `NEWS_SENTIMENT_API_KEY`; null when absent or when too few articles exist)
 - **Sector Analysis**: Analyze 5 major sectors (Technology, Healthcare, Finance, Energy, Consumer)
 - **Command-Line Interface**: Easy-to-use CLI with flexible configuration
@@ -54,7 +54,7 @@ MarketAnalyst → TechnicalAnalyst → FundamentalAnalyst → DraftStrategist �
 #### Market Analyst Agent (Task 1)
 - **Purpose**: Entry point — identifies candidate stocks from live market signals
 - **Function**: The Flow searches the web and the model picks trending stocks from the results, incorporating macro/geopolitical context at execution time
-- **Data Sources**: Serper web search (three fixed queries)
+- **Data Sources**: Serper web search (three fixed queries), or opt-in Keenable web search
 - **Sentiment**: After the model chooses its picks, the pipeline looks up each pick's news sentiment from Marketaux (recent articles about the company, cached per symbol per UTC day). The model never writes a score. A stock with no articles in the window, or no lookup, has a null sentiment and the run continues
 - **Output**: Top 5 candidate stocks with sentiment scores (null when unavailable) and relevance metrics
 
