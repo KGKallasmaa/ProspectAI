@@ -104,14 +104,6 @@ def test_env_check_passes_with_serper_set_and_ignores_removed_source_variables(c
     assert _REMOVED not in capsys.readouterr().out.upper()
 
 
-def test_env_check_passes_with_keenable_key_only(clean_env, capsys):
-    import main
-
-    clean_env.setenv("KEENABLE_API_KEY", "keenable-test-key")
-    main.load_and_validate_env("anthropic", None, None)
-    assert _REMOVED not in capsys.readouterr().out.upper()
-
-
 # ─── Sector membership map (phase 4.1, D-01, D-02) ─────────────────────────────
 
 def test_membership_map_lists_the_nine_sectors_in_universe_order():

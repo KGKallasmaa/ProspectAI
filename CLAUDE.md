@@ -55,7 +55,10 @@ Custom Claude Code commands available in this project:
 |---|---|---|
 | `ANTHROPIC_API_KEY` | Yes (default provider) | LLM calls |
 | `MODEL` | No on Anthropic; yes with `--ollama` | Optional global model override (e.g. `claude-sonnet-5-5`). Unset, each agent uses its `config/agents.yaml` model (`claude-haiku-5-5` for market, technical and fundamental; `claude-sonnet-5-5` for investor_strategic and critic). Falls back to legacy `ANTHROPIC_MODEL` / `OLLAMA_MODEL` |
-| `SERPER_API_KEY` | Yes | Market discovery: the Flow's three fixed Serper searches (the only discovery source) |
+| `SERPER_API_KEY` | Yes (default provider) | Market discovery via Serper (`SEARCH_PROVIDER=serper` or unset with this key set) |
+| `KEENABLE_API_KEY` | Alternative | Keenable web search (https://docs.keenable.ai); used when Serper is unset or `SEARCH_PROVIDER=keenable` |
+| `KEENABLE_KEYLESS` | No | Set to `1` to use Keenable's keyless `POST /v1/search/public` when no API key is set |
+| `SEARCH_PROVIDER` | No | `serper` or `keenable` to force a provider; startup validation requires that provider's credentials |
 | `NEWS_SENTIMENT_API_KEY` | No | Per-ticker news sentiment from Marketaux (`utils/news_sentiment.py`). Absent means every sentiment is null and `sentiment_available` is false; the run still completes. The free tier's 100 requests a day can run out: the report then shows null sentiment and `execution_metrics.sentiment_lookup.stopped_reason` says why |
 | `OLLAMA_BASE_URL` / `OLLAMA_MODEL` | Only with `--ollama` | Local Ollama inference |
 

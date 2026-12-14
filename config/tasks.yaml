@@ -43,7 +43,7 @@ tasks:
       inside it.
 
       Pick up to 5 stocks (fewer only if fewer fit):
-        - source serper: pick a ticker only if its ticker symbol itself appears in the
+        - source serper or keenable: pick a ticker only if its ticker symbol itself appears in the
           search-result text, for example NVDA, $$NVDA or "NASDAQ: NVDA". A company
           named without its symbol does not count. For one-letter symbols and
           common-word symbols (for example A, F, IT, ON, ALL, NOW) only the
@@ -74,7 +74,7 @@ tasks:
           results); do not use training data for market numbers.
 
       Then write summary: at least 150 words, 2 to 3 paragraphs on the sector as the data
-      shows it. When source is serper, say it rests on web search coverage (three
+      shows it. When source is serper or keenable, say it rests on web search coverage (three
       searches); when source is
       unavailable, say that no market data was available this run.
 
