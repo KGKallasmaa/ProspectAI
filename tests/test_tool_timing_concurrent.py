@@ -120,6 +120,16 @@ class TestTaskFactoryWiring:
             "Search the internet with Serper", "lookup_news_sentiment",
         }
 
+    def test_keenable_provider_registers_keenable_search_tool_name(self, monkeypatch):
+        monkeypatch.delenv("SERPER_API_KEY", raising=False)
+        monkeypatch.setenv("KEENABLE_API_KEY", "dummy-keenable")
+        from utils.task_factory import TaskFactory
+
+        factory = TaskFactory()
+        assert set(factory._phase_config["market_analysis"]["flow_tools"]) == {
+            "Search the web with Keenable", "lookup_news_sentiment",
+        }
+
     def test_wrapping_twice_records_one_call_per_invocation(self):
         tracker = ExecutionTracker()
         tool = EchoTool()

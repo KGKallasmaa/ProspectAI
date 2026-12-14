@@ -73,7 +73,9 @@ from typing import Any
 
 from schemas.agent_outputs import MarketNarrativeOutput
 from utils import yfinance_cache
-from utils.market_records import PHASE, SECTOR_CHECK_KEY, grounded_picks, require_market_picks
+from utils.market_records import (
+    PHASE, SECTOR_CHECK_KEY, grounded_picks, is_web_discovery_source, require_market_picks,
+)
 from utils.sector_universe import SECTOR_MEMBERSHIP, SECTOR_TICKERS, canonical_sector
 
 logger = logging.getLogger(__name__)
@@ -301,7 +303,7 @@ async def check_sector_membership(
     every unresolved pick as skipped (kept). When ``tracker`` is given, the memo is then published
     as ``execution_metrics.sector_check`` (D-10), also when nothing new was looked up.
     """
-    if corpus.get("source") != "serper":
+    if not is_web_discovery_source(corpus.get("source", "")):
         return
     canonical = canonical_sector(corpus.get("sector", ""))
     if canonical not in SECTOR_MEMBERSHIP:
@@ -319,6 +321,6 @@ async def validate_market_picks(
 
     Zero surviving picks raise PhaseOutputError into the bounded retry (utils.phase_runner).
     """
-    if corpus.get("source") == "serper":
+    if is_web_discovery_source(corpus.get("source", "")):
         await check_sector_membership(narrative, corpus, tracker=tracker)
     require_market_picks(narrative, corpus)

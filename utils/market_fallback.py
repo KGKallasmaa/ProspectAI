@@ -41,7 +41,7 @@ from datetime import datetime
 from typing import Any, Iterable
 
 from schemas.agent_outputs import CandidateStock, MarketAnalysisOutput
-from utils.market_records import DROP_REASONS, PHASE, NoPicksError
+from utils.market_records import DROP_REASONS, PHASE, NoPicksError, is_web_discovery_source
 from utils.phase_runner import PhaseSchemaError
 from utils.sector_universe import FALLBACK_PICKS, canonical_sector
 
@@ -69,7 +69,9 @@ def fallback_tickers(sector: str) -> list[str]:
     return list(FALLBACK_PICKS.get(canonical_sector(sector), ()))
 
 
-def market_fallback_record(sector: str, attempts: int, dropped: Iterable[tuple[str, str]]) -> dict[str, Any]:
+def market_fallback_record(
+    sector: str, attempts: int, dropped: Iterable[tuple[str, str]], *, source: str = "serper",
+) -> dict[str, Any]:
     """The public record of a fallback: constants, the curated tickers and counts per closed-set reason.
 
     ``dropped`` is the (ticker, reason) list of the last attempt; only the reasons are read, and a
@@ -78,7 +80,7 @@ def market_fallback_record(sector: str, attempts: int, dropped: Iterable[tuple[s
     reasons = [reason for _, reason in dropped]
     return {
         "reason": FALLBACK_REASON,
-        "source": "serper",
+        "source": source,
         "attempts": int(attempts),
         "tickers": fallback_tickers(sector),
         "dropped": {r: reasons.count(r) for r in DROP_REASONS if r in reasons},
@@ -95,7 +97,7 @@ def is_zero_survivor_failure(exc: BaseException, corpus: dict[str, Any]) -> bool
         isinstance(exc, PhaseSchemaError)
         and exc.phase == PHASE
         and isinstance(exc.__cause__, NoPicksError)
-        and corpus.get("source") == "serper"
+        and is_web_discovery_source(corpus.get("source", ""))
         and bool(fallback_tickers(corpus.get("sector", "")))
     )
 

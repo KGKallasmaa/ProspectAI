@@ -30,16 +30,23 @@ from utils.fundamental_records import (
     require_narrative_coverage,
 )
 from utils.market_records import (
+    KEENABLE_TOOL_NAME,
     SERPER_TOOL_NAME,
     SUPPORTED_SECTORS,
     build_market_corpus,
     corpus_record,
     grounded_picks,
     is_supported_sector,
+    is_web_discovery_source,
     market_narrative_context,
     merge_market,
     serper_queries,
 )
+from utils.search_tool import chosen_search_provider
+
+
+def _market_search_tool_name() -> str:
+    return KEENABLE_TOOL_NAME if chosen_search_provider() == "keenable" else SERPER_TOOL_NAME
 from utils.news_sentiment import PROVIDER as NEWS_SENTIMENT_PROVIDER, TOOL_NAME as NEWS_SENTIMENT_TOOL
 from utils.market_fallback import (
     fallback_market_output, is_zero_survivor_failure, market_fallback_record,
@@ -704,7 +711,7 @@ class ProspectAIFlow(Flow[ProspectAIFlowState]):
             for number, query in enumerate(queries, 1):
                 try:
                     serper_results.append(await call_tool(
-                        self._factory.flow_tool(phase, SERPER_TOOL_NAME),
+                        self._factory.flow_tool(phase, _market_search_tool_name()),
                         phase_index=0, step_callback=self._step_callback,
                         thought=f"Searching the web for {sector} sector stocks ({number} of {len(queries)})",
                         search_query=query,
@@ -716,7 +723,11 @@ class ProspectAIFlow(Flow[ProspectAIFlowState]):
                     )
 
         corpus = build_market_corpus(
-            serper_results or None, sector, queries=queries, failed_queries=failed_queries,
+            serper_results or None,
+            sector,
+            queries=queries,
+            failed_queries=failed_queries,
+            discovery_provider=chosen_search_provider(),
         )
         if tracker:
             tracker.set_market_corpus(corpus_record(corpus))
@@ -734,7 +745,7 @@ class ProspectAIFlow(Flow[ProspectAIFlowState]):
             result = None
             self.state.market_output = self._publish_market_fallback(phase, sector, corpus, exc)
         else:
-            if corpus["source"] == "serper":
+            if is_web_discovery_source(corpus["source"]):
                 corpus["news_sentiment"] = await self._news_sentiment(phase, grounded_picks(narrative, corpus))
             self.state.market_output = merge_market(sector, corpus, narrative, datetime.now(timezone.utc))
         kept, dropped = filter_candidates(self.state.market_output.candidate_stocks, sector)
@@ -755,7 +766,7 @@ class ProspectAIFlow(Flow[ProspectAIFlowState]):
         tickers; never corpus text or a model-chosen ticker.
         """
         dropped = getattr(exc.__cause__, "dropped", [])
-        record = market_fallback_record(sector, exc.attempts, dropped)
+        record = market_fallback_record(sector, exc.attempts, dropped, source=corpus["source"])
         tracker = self._tracker
         if tracker:
             llm = self._phase_llm(phase)

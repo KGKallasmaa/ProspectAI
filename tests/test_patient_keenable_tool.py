@@ -5,7 +5,8 @@ from unittest.mock import MagicMock, patch
 import pytest
 import requests
 
-from utils.patient_keenable_tool import MAX_RETRIES, PatientKeenableTool, SERPER_TOOL_NAME
+from utils.market_records import KEENABLE_TOOL_NAME, build_market_corpus
+from utils.patient_keenable_tool import MAX_RETRIES, PatientKeenableTool
 from utils.search_tool import build_search_tool, chosen_search_provider
 
 
@@ -50,7 +51,7 @@ def test_maps_keenable_results_to_organic_shape():
     assert url[0] == "https://api.keenable.ai/v1/search"
     assert kwargs["headers"]["X-API-Key"] == "test-key"
     assert kwargs["json"] == {"query": "bank stocks 2026-11-30", "max_results": 10}
-    assert tool.name == SERPER_TOOL_NAME
+    assert tool.name == KEENABLE_TOOL_NAME
 
 
 def test_400_fails_fast_with_no_retry():
@@ -84,6 +85,12 @@ def test_build_search_tool_uses_keenable_when_only_keenable_key_is_set(monkeypat
     monkeypatch.setenv("KEENABLE_API_KEY", "keenable-key")
     assert chosen_search_provider() == "keenable"
     assert isinstance(build_search_tool(), PatientKeenableTool)
+
+
+def test_build_market_corpus_records_keenable_source():
+    organic = {"organic": [{"title": "NVDA", "link": "https://example.com", "snippet": "NVDA up"}]}
+    corpus = build_market_corpus(organic, "Technology", discovery_provider="keenable")
+    assert corpus["source"] == "keenable"
 
 
 def test_build_search_tool_honors_search_provider(monkeypatch):

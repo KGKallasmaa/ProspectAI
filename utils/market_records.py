@@ -9,16 +9,18 @@ rationale for each plus a summary (``MarketNarrativeOutput``). ``merge_market`` 
 picks with numbers the Flow measured into the published ``MarketAnalysisOutput``. Nothing
 the LLM answers can reach a number, a flag or the timestamp.
 
-Candidate discovery is Serper only (change sentiment-source-replacement, D-04, D-05). Two
-paths, chosen by what the search returned (``source`` of the corpus):
+Candidate discovery is a web search provider (Serper by default, Keenable when configured;
+change sentiment-source-replacement, D-04, D-05). Two paths, chosen by what the search
+returned (``source`` of the corpus):
 
-    serper       The Flow ran the three fixed Serper queries and they returned usable
-                 results (merged, de-duplicated and bounded, see below). mention_count is
+    serper,      The Flow ran the three fixed sector queries and they returned usable
+    keenable     results (merged, de-duplicated and bounded, see below). ``source`` names
+                 the configured provider. mention_count is
                  the number of times the ticker symbol appears in the result titles and
                  snippets (``symbol_mention_counts``); relevance_score is that count
                  divided by the largest count among the published picks, rounded to 2
                  decimals, null when the largest count is 0. Sentiment comes from
-                 ``serper_sentiment_by_ticker`` (below).
+                 ``serper_sentiment_by_ticker`` (below; the name is historical).
     unavailable  Search produced no data. mention_count, relevance_score and
                  average_sentiment are null, sentiment_available is false, and the LLM
                  picks from the sector's static universe when one is known. Absence of
@@ -134,6 +136,13 @@ SECTOR_CHECK_KEY = "sector_check"
 
 # Tool name the Flow looks up in TaskFactory (the Serper name is the crewai tool's own).
 SERPER_TOOL_NAME = "Search the internet with Serper"
+KEENABLE_TOOL_NAME = "Search the web with Keenable"
+WEB_DISCOVERY_SOURCES = frozenset({"serper", "keenable"})
+
+
+def is_web_discovery_source(source: str) -> bool:
+    """True when ``source`` is a configured web-search discovery path (Serper or Keenable)."""
+    return source in WEB_DISCOVERY_SOURCES
 
 # Bounds on untrusted text that reaches the prompt.
 MAX_SNIPPETS = 20
@@ -269,11 +278,13 @@ def build_market_corpus(
     sector: str,
     queries: Optional[List[str]] = None,
     failed_queries: int = 0,
+    *,
+    discovery_provider: str = "serper",
 ) -> Dict[str, Any]:
-    """The data the LLM chooses from, with ``source`` in serper / unavailable.
+    """The data the LLM chooses from, with ``source`` in serper / keenable / unavailable.
 
-    serper:      ``snippets`` (title plus snippet text, link host only) merged from one result or a
-                 list of results, plus the ``queries`` that were run and the ``failed_queries`` count
+    serper,      ``snippets`` (title plus snippet text, link host only) merged from one result or a
+    keenable:    list of results, plus the ``queries`` that were run and the ``failed_queries`` count
     unavailable: ``universe``, the sector's static ticker list (empty when unknown)
 
     Every corpus also carries ``sector`` (as given). ``_picks`` uses it for the ETF exclusion;
@@ -282,8 +293,9 @@ def build_market_corpus(
     """
     snippets = _serper_snippets(serper_results)
     if snippets:
+        source = discovery_provider if discovery_provider in WEB_DISCOVERY_SOURCES else "serper"
         return {
-            "source": "serper",
+            "source": source,
             "sector": sector,
             "snippets": snippets,
             "queries": list(queries or []),
@@ -309,7 +321,7 @@ def corpus_record(corpus: Dict[str, Any]) -> Dict[str, Any]:
     ``truncated``, so the earliest results are the ones kept.
     """
     source = corpus["source"]
-    if source == "serper":
+    if is_web_discovery_source(source):
         key = "results"
         record: Dict[str, Any] = {
             "source": source,
@@ -330,7 +342,7 @@ def corpus_record(corpus: Dict[str, Any]) -> Dict[str, Any]:
 def market_narrative_context(corpus: Dict[str, Any]) -> str:
     """JSON the LLM reads. The numbers may be cited in prose; they cannot be changed."""
     source = corpus["source"]
-    if source == "serper":
+    if is_web_discovery_source(source):
         body: Dict[str, Any] = {
             "search_results": corpus["snippets"],
             "note": (
@@ -388,12 +400,14 @@ def serper_sentiment_by_ticker(corpus: Dict[str, Any], tickers: Iterable[str]) -
 
 # ── Picks ──────────────────────────────────────────────────────────────────────
 
+_DISCOVERY_SOURCE_HINT = (
+    "choose only tickers whose symbol itself appears in the search results; "
+    "a ticker is 1 to 5 capital letters; no sector or broad-market ETFs"
+    "; the company must belong to the requested sector"
+)
 _SOURCE_HINTS = {
-    "serper": (
-        "choose only tickers whose symbol itself appears in the search results; "
-        "a ticker is 1 to 5 capital letters; no sector or broad-market ETFs"
-        "; the company must belong to the requested sector"
-    ),
+    "serper": _DISCOVERY_SOURCE_HINT,
+    "keenable": _DISCOVERY_SOURCE_HINT,
     "universe": (
         "choose tickers from the listed universe only; a ticker is 1 to 5 capital letters"
         "; sector and broad-market ETFs are not eligible"
@@ -426,7 +440,7 @@ def _picks(
     universe = set(corpus.get("universe", [])) if source == "unavailable" else set()
     counts: Dict[str, int] = {}
     verdicts: Dict[str, Any] = {}
-    if source == "serper":
+    if is_web_discovery_source(source):
         memo = corpus.get(SECTOR_CHECK_KEY)
         verdicts = memo if isinstance(memo, dict) else {}
         counts = symbol_mention_counts(
@@ -440,7 +454,7 @@ def _picks(
             continue
         if not is_valid_ticker(ticker):
             dropped[ticker] = "invalid_format"
-        elif source == "serper" and counts.get(ticker, 0) <= 0:
+        elif is_web_discovery_source(source) and counts.get(ticker, 0) <= 0:
             dropped[ticker] = "not_in_search_results"
         elif source == "unavailable" and universe and ticker not in universe:
             dropped[ticker] = "not_in_sector_universe"
@@ -542,7 +556,7 @@ def merge_market(
     relevance: Dict[str, Optional[float]] = {t: None for t in tickers}
     sentiment: Dict[str, Optional[float]] = {t: None for t in tickers}
 
-    if source == "serper":
+    if is_web_discovery_source(source):
         counts = symbol_mention_counts(tickers, [s["text"] for s in corpus["snippets"]])
         largest = max(counts.values(), default=0)
         scores = serper_sentiment_by_ticker(corpus, tickers)

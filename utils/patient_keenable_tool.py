@@ -2,6 +2,11 @@
 PatientKeenableTool — web search via Keenable, returning the same organic
 shape that PatientSerperDevTool / market_records already consume.
 
+API: https://docs.keenable.ai — keyed ``POST /v1/search``, keyless
+``POST /v1/search/public`` (``KEENABLE_KEYLESS=1``); each hit exposes
+``results[].url`` and ``results[].snippet`` (mapped to Serper's ``link`` /
+``snippet`` organic fields).
+
 Retry rules match PatientSerperDevTool: 4xx fails fast, 429/5xx and network
 errors retry up to MAX_RETRIES within RETRY_BUDGET_SECONDS.
 """
@@ -13,8 +18,10 @@ from typing import Any, Dict, Optional
 
 import requests
 
-# Must stay identical to utils.market_records.SERPER_TOOL_NAME so the Flow tool slot matches.
-SERPER_TOOL_NAME = "Search the internet with Serper"
+from utils.market_records import KEENABLE_TOOL_NAME
+
+# Kept for tests that imported the old alias.
+SERPER_TOOL_NAME = KEENABLE_TOOL_NAME
 RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
 MAX_RETRIES = 2
 BACKOFF_BASE_SECONDS = 1.0
@@ -33,11 +40,11 @@ def _truthy(name: str) -> bool:
 class PatientKeenableTool:
     """CrewAI-compatible search tool that maps Keenable results to Serper's organic payload.
 
-    ``name`` matches ``SERPER_TOOL_NAME`` so the Flow's existing tool slot keeps working.
-    Corpus grounding still records source=\"serper\" because it keys off that organic shape.
+    Results use the same organic shape as Serper; ``market_records`` records corpus
+    ``source`` as ``keenable`` when this tool is the configured provider.
     """
 
-    name = SERPER_TOOL_NAME
+    name = KEENABLE_TOOL_NAME
     description = "Search the web for current information."
 
     def _run(self, search_query: str, search_type: str = "search") -> Dict[str, Any]:
