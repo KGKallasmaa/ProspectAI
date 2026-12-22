@@ -205,7 +205,10 @@ prospectai --ollama --url http://192.168.1.100:11434 --sector Finance
 |---|---|---|
 | `SERPER_API_KEY` | Yes, unless `KEENABLE_API_KEY` is set | Serper web search, the default discovery source for the market phase |
 | `KEENABLE_API_KEY` | Alternative | Optional Keenable web search (https://docs.keenable.ai). Used when Serper is unset, or when `SEARCH_PROVIDER=keenable` |
+| `KEENABLE_KEYLESS` | No | Set to `1` to use Keenable's keyless `POST /v1/search/public` when no API key is set |
 | `SEARCH_PROVIDER` | No | Set to `keenable` to force Keenable even if a Serper key is set |
+
+To verify Keenable against the live API (and optionally compare snippet grounding to Serper), run `scripts/smoke_keenable_search.py` with `KEENABLE_API_KEY` or `KEENABLE_KEYLESS=1`; pass `--compare-serper` when `SERPER_API_KEY` is also set.
 | `NEWS_SENTIMENT_API_KEY` | Optional | Per-stock news sentiment (Marketaux); without it sentiment is null. The free tier allows 100 requests a day shared by everyone using the key: when a day's quota runs out, the report shows null sentiment and `execution_metrics.sentiment_lookup.stopped_reason` says why. A stock needs at least one article from the last 7 days to get a score |
 
 ### Anthropic Claude Models

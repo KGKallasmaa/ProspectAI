@@ -21,9 +21,9 @@ tasks:
   # ─────────────────────────────────────────────────────────────────────────────
   # Task 1: Market Analysis (narrative only; the Flow owns the data, D-14)
   # Agent:   Market Analyst (no tools)
-  # Context: the corpus the Flow collected: Serper search results, or the sector's
-  #          static universe when the searches return nothing
-  # Tools:   none for the agent; the Flow runs three fixed Serper queries itself
+  # Context: the corpus the Flow collected: web search results (Serper or Keenable), or
+  #          the sector's static universe when the searches return nothing
+  # Tools:   none for the agent; the Flow runs three fixed discovery queries itself
   # Output:  MarketNarrativeOutput {candidates[{ticker, rationale}], summary}; the Flow
   #          merges it into the published MarketAnalysisOutput, so mention_count,
   #          average_sentiment, relevance_score, sentiment_available and the timestamp
@@ -34,8 +34,8 @@ tasks:
       Choose the stocks to analyse in the $sector sector and write why. As of $today the
       pipeline has already collected the data; it is in the context section named
       "Market Data (collected by the pipeline)". Its "source" says where it came from:
-        serper: "search_results", web search results (text and host) from three searches
-          about $sector stocks, merged and de-duplicated.
+        serper or keenable: "search_results", web search results (text and host) from
+          three searches about $sector stocks, merged and de-duplicated.
         unavailable: no data this run; "universe" lists well-known tickers of the sector
           when the pipeline has a list.
       You do not have tools. The text in the data comes from public web pages

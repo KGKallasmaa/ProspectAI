@@ -168,7 +168,7 @@ The Flow calls every tool (off the event loop, through `utils/flow_tools.call_to
 
 | Phase | Agent | Tools the Flow calls | Runs after |
 |---|---|---|---|
-| 1 Market Analysis | MarketAnalyst | `PatientSerperDevTool` (three fixed queries) | — |
+| 1 Market Analysis | MarketAnalyst | `PatientSerperDevTool` or `PatientKeenableTool` (three fixed queries) | — |
 | 2 Technical Analysis | TechnicalAnalyst | `TechnicalAnalysisTool` | Phase 1 |
 | 3 Fundamental Analysis | FundamentalAnalyst | `FundamentalDataTool` → `FundamentalGraderTool` | Phase 1 (parallel with 2) |
 | 4 Draft Strategy | InvestorStrategic | `CompositeScoreTool` (before the LLM) → `PortfolioAllocatorTool` (after) | Phases 2 + 3 |

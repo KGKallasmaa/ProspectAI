@@ -37,6 +37,19 @@ def _no_real_sleep():
         yield mock_sleep
 
 
+def test_keyless_uses_public_endpoint(monkeypatch):
+    monkeypatch.delenv("KEENABLE_API_KEY", raising=False)
+    monkeypatch.setenv("KEENABLE_KEYLESS", "1")
+    body = json.dumps({"results": []}).encode()
+    tool = PatientKeenableTool()
+    with patch("requests.post", return_value=_mock_response(200, body)) as mock_post:
+        tool._run("query")
+    url, kwargs = mock_post.call_args
+    assert url[0] == "https://api.keenable.ai/v1/search/public"
+    assert kwargs["headers"]["X-Keenable-Title"] == "ProspectAI"
+    assert "X-API-Key" not in kwargs["headers"]
+
+
 def test_maps_keenable_results_to_organic_shape():
     body = json.dumps({
         "results": [{"title": "A", "url": "https://example.com", "snippet": "B"}],

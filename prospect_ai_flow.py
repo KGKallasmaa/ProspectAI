@@ -705,7 +705,7 @@ class ProspectAIFlow(Flow[ProspectAIFlowState]):
         queries: List[str] = []
         failed_queries = 0
         if not is_supported_sector(sector):
-            logger.warning("%s: unsupported sector; skipping the Serper search", phase)
+            logger.warning("%s: unsupported sector; skipping market web search", phase)
         else:
             queries = serper_queries(sector, today)
             for number, query in enumerate(queries, 1):
@@ -719,7 +719,7 @@ class ProspectAIFlow(Flow[ProspectAIFlowState]):
                 except Exception as exc:
                     failed_queries += 1
                     logger.warning(
-                        "%s: Serper search %d of %d failed (%s)", phase, number, len(queries), type(exc).__name__,
+                        "%s: web search %d of %d failed (%s)", phase, number, len(queries), type(exc).__name__,
                     )
 
         corpus = build_market_corpus(
